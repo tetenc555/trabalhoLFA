@@ -59,28 +59,28 @@ public class Principal {
         return null;
     }
 
-    // Le um token retona 1: se sucesso e 0: se erro -1 se fim
-    @SuppressWarnings("empty-statement")
-    public String lexico(BufferedReader r) throws IOException {
-        String token = "";
+    // Retorna null no fim do arquivo e um token do tipo ERRO em caso de erro léxico.
+    public Token lexico(BufferedReader r) throws IOException {
+        StringBuilder lexema = new StringBuilder();
         corrente = a.getEstadoInicial();
-        if (a.getEstadosFinais().pertence(corrente)) {
-            return "fim";
-        }
 
         Simbolo p = proximo(r);
         while (p != null) {
-            token = token + p.toString();
+            lexema.append(p.toString());
             corrente = a.p(corrente, p);
             if (corrente == null) {
-                return "erro"; // erro lexico
+                return new Token(TipoToken.ERRO, lexema.toString());
             }
             if (a.getEstadosFinais().pertence(corrente)) {
-                return token;
+                // O AFD atual chega a F ao consumir o separador após um número.
+                String texto = lexema.substring(0, lexema.length() - 1);
+                return new Token(TipoToken.NUMERO, texto);
             }
             p = proximo(r);
         }
-        return "fim";
+        return lexema.length() == 0
+                ? null
+                : new Token(TipoToken.ERRO, lexema.toString());
     }
 
     // chama lexico até chegar no final de arquivo ou erro léxico
@@ -88,12 +88,16 @@ public class Principal {
         System.out.println(("AFD M' = " + a.toString()));
         // Loop de leitura de tokens  
         try (BufferedReader reader = Files.newBufferedReader(Paths.get(nomeArquivo))) {
-            String achou = lexico(reader);
-            while (!(achou.equals("erro")||achou.equals("fim"))) {
-                System.out.println("Achou: "+achou);
+            Token achou = lexico(reader);
+            while (achou != null && achou.getTipo() != TipoToken.ERRO) {
+                System.out.println("Achou: " + achou);
                 achou = lexico(reader);
-            };
-            System.out.println(achou);
+            }
+            if (achou == null) {
+                System.out.println("fim");
+            } else {
+                System.out.println("Erro léxico: " + achou.getLexema());
+            }
         } catch (FileNotFoundException ex) {
             Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
         } catch (IOException ex) {
