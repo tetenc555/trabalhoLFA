@@ -19,12 +19,32 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | Arquivo | Finalidade |
 | --- | --- |
 | `Principal.java` | Inicializa o AFD, lê a entrada e coordena a análise léxica. |
-| `AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
-| `arquivo.txt` | Texto de exemplo usado como entrada para o analisador. |
+| `test/AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
+| `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
+
+## Execução
+
+Execute o programa a partir da raiz do repositório. Sem argumentos, ele carrega
+`test/arquivo.txt` e `test/AFD.XML`. Também é possível informar primeiro o
+arquivo de entrada e, opcionalmente, o arquivo do AFD:
+
+```text
+java Principal [arquivo-entrada] [arquivo-AFD]
+```
+
+Exemplo:
+
+```text
+java Principal test/arquivo.txt test/AFD.XML
+```
+
+Os caminhos informados são relativos ao diretório em que o comando é executado.
+A compilação também precisa das classes do pacote `afds` (`AFD`, `Estado` e
+`Simbolo`), que ainda não estão incluídas neste repositório.
 
 ## Próximas etapas
 
-- [ ] Organizar o projeto e seus caminhos de entrada para facilitar a execução.
+- [x] Organizar os arquivos de exemplo e permitir configurar os caminhos de entrada.
 - [ ] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
 - [ ] **Classificação dos Tokens (Par `<Tipo, Lexema>`):** Atualmente, o método `lexico()` retorna apenas uma `String` com o texto lido (o *lexema*). Um analisador léxico precisa retornar um objeto `Token` contendo a sua categoria (ex: `IDENTIFICADOR`, `NUMERO`, `OPERADOR`) associada ao valor lido, geralmente mapeada a partir do estado final atingido no AFD.
 - [ ] **Diferenciação de Palavras Reservadas:** Falta uma verificação (geralmente via tabela hash ou lista) para checar se um lexema reconhecido como identificador é, na verdade, uma palavra-chave da linguagem (como `if`, `while`, `int`).

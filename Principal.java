@@ -2,26 +2,46 @@
 import afds.*;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Principal {
 
-    public String nomeArquivo = "./test/arquivo.txt";
+    private static final Path ARQUIVO_AFD_PADRAO = Paths.get("test", "AFD.XML");
+    private static final Path ARQUIVO_ENTRADA_PADRAO = Paths.get("test", "arquivo.txt");
+
+    public String nomeArquivo;
     public AFD a = new AFD();
     public Estado corrente;
     public String token;
 
     public Principal() throws Exception {
-        a.ler("./test/AFD.XML");
+        this(ARQUIVO_ENTRADA_PADRAO, ARQUIVO_AFD_PADRAO);
+    }
+
+    public Principal(Path arquivoEntrada, Path arquivoAfd) throws Exception {
+        a.ler(arquivoAfd.toString());
+        nomeArquivo = arquivoEntrada.toString();
     }
 
     public static void main(String[] args) {
-        Principal t;
+        if (args.length > 2) {
+            System.err.println("Uso: java Principal [arquivo-entrada] [arquivo-AFD]");
+            return;
+        }
+
         try {
-            t = new Principal();
+            Path arquivoEntrada = args.length > 0
+                    ? Paths.get(args[0])
+                    : ARQUIVO_ENTRADA_PADRAO;
+            Path arquivoAfd = args.length > 1
+                    ? Paths.get(args[1])
+                    : ARQUIVO_AFD_PADRAO;
+            Principal t = new Principal(arquivoEntrada, arquivoAfd);
             t.inicio();
         } catch (Exception ex) {
             Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
@@ -67,7 +87,7 @@ public class Principal {
     public void inicio() {
         System.out.println(("AFD M' = " + a.toString()));
         // Loop de leitura de tokens  
-        try (BufferedReader reader = new BufferedReader(new FileReader(nomeArquivo))) {
+        try (BufferedReader reader = Files.newBufferedReader(Paths.get(nomeArquivo))) {
             String achou = lexico(reader);
             while (!(achou.equals("erro")||achou.equals("fim"))) {
                 System.out.println("Achou: "+achou);
