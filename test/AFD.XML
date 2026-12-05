@@ -30,11 +30,13 @@
        <elemento valor= "4"/>
        <elemento valor= "5"/>
        <elemento valor= "6"/>
-       <elemento valor= "F"/>
    </estados>
 
    <estadosFinais>
-       <elemento valor="F"/>
+       <elemento valor="2"/>
+       <elemento valor="4"/>
+       <elemento valor="5"/>
+       <elemento valor="6"/>
    </estadosFinais>
 
    <funcaoPrograma>
@@ -49,6 +51,17 @@
        <elemento origem="1"  destino="5" simbolo="9"/>
        
        <elemento origem="1"  destino="2" simbolo="0"/>
+
+       <elemento origem="2" destino="5" simbolo="0"/>
+       <elemento origem="2" destino="5" simbolo="1"/>
+       <elemento origem="2" destino="5" simbolo="2"/>
+       <elemento origem="2" destino="5" simbolo="3"/>
+       <elemento origem="2" destino="5" simbolo="4"/>
+       <elemento origem="2" destino="5" simbolo="5"/>
+       <elemento origem="2" destino="5" simbolo="6"/>
+       <elemento origem="2" destino="5" simbolo="7"/>
+       <elemento origem="2" destino="5" simbolo="8"/>
+       <elemento origem="2" destino="5" simbolo="9"/>
        
        <elemento origem="2"  destino="3" simbolo="."/>
        
@@ -87,16 +100,6 @@
        <elemento origem="3"  destino="4" simbolo="9"/>
        <elemento origem="3"  destino="4" simbolo="0"/>
        
-       <elemento origem="4"  destino="F" simbolo=" "/>
-       <elemento origem="4"  destino="F" simbolo="\n"/>
-
-       
-       <elemento origem="2"  destino="F" simbolo=" "/>
-       <elemento origem="2"  destino="F" simbolo="\n"/>
-
-       <elemento origem="5"  destino="F" simbolo=" "/>
-       <elemento origem="5"  destino="F" simbolo="\n"/>
-
        <!-- Identificadores e palavras reservadas: letra ou underscore seguido de letras, dígitos ou underscore. -->
        <elemento origem="1" destino="6" simbolo="a"/> <elemento origem="1" destino="6" simbolo="b"/>
        <elemento origem="1" destino="6" simbolo="c"/> <elemento origem="1" destino="6" simbolo="d"/>
@@ -132,9 +135,6 @@
        <elemento origem="6" destino="6" simbolo="4"/> <elemento origem="6" destino="6" simbolo="5"/>
        <elemento origem="6" destino="6" simbolo="6"/> <elemento origem="6" destino="6" simbolo="7"/>
        <elemento origem="6" destino="6" simbolo="8"/> <elemento origem="6" destino="6" simbolo="9"/>
-
-       <elemento origem="6" destino="F" simbolo=" "/>
-       <elemento origem="6" destino="F" simbolo="\n"/>
 
    </funcaoPrograma>
 
