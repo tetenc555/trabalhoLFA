@@ -136,11 +136,12 @@ public class Principal {
         corrente = a.getEstadoInicial();
         int comprimentoAceito = 0;
 
-        Simbolo p = proximo(r);
-        while (p != null && Character.isWhitespace(p.getValor())) {
-            p = proximo(r);
+        Token erroIgnoraveis = ignorarEspacosEComentarios(r);
+        if (erroIgnoraveis != null) {
+            return erroIgnoraveis;
         }
 
+        Simbolo p = proximo(r);
         while (p != null) {
             lexema.append(p.toString());
             corrente = a.p(corrente, p);
@@ -163,6 +164,64 @@ public class Principal {
             return new Token(classificarLexema(texto), texto);
         }
         return lexema.length() == 0 ? null : new Token(TipoToken.ERRO, lexema.toString());
+    }
+
+    private Token ignorarEspacosEComentarios(PushbackReader reader) throws IOException {
+        int caractere;
+        while ((caractere = reader.read()) != -1) {
+            if (Character.isWhitespace((char) caractere)) {
+                continue;
+            }
+
+            if (caractere == '/') {
+                int seguinte = reader.read();
+                if (seguinte == '/') {
+                    consumirComentarioDeLinha(reader);
+                    continue;
+                }
+                if (seguinte == '*') {
+                    Token erro = consumirComentarioDeBloco(reader);
+                    if (erro != null) {
+                        return erro;
+                    }
+                    continue;
+                }
+                if (seguinte != -1) {
+                    reader.unread(seguinte);
+                }
+            }
+
+            reader.unread(caractere);
+            return null;
+        }
+        return null;
+    }
+
+    private void consumirComentarioDeLinha(PushbackReader reader) throws IOException {
+        int caractere;
+        while ((caractere = reader.read()) != -1 && caractere != '\n' && caractere != '\r') {
+            // Consome o comentário até o fim da linha.
+        }
+        if (caractere == '\r') {
+            int seguinte = reader.read();
+            if (seguinte != '\n' && seguinte != -1) {
+                reader.unread(seguinte);
+            }
+        }
+    }
+
+    private Token consumirComentarioDeBloco(PushbackReader reader) throws IOException {
+        StringBuilder comentario = new StringBuilder("/*");
+        int anterior = -1;
+        int caractere;
+        while ((caractere = reader.read()) != -1) {
+            comentario.append((char) caractere);
+            if (anterior == '*' && caractere == '/') {
+                return null;
+            }
+            anterior = caractere;
+        }
+        return new Token(TipoToken.ERRO, comentario.toString());
     }
 
     private void devolverSufixo(PushbackReader reader, StringBuilder lexema,
