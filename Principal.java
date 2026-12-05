@@ -6,6 +6,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -13,6 +16,8 @@ public class Principal {
 
     private static final Path ARQUIVO_AFD_PADRAO = Paths.get("test", "AFD.XML");
     private static final Path ARQUIVO_ENTRADA_PADRAO = Paths.get("test", "arquivo.txt");
+
+    private static final Set<String> PALAVRAS_RESERVADAS = criarTabelaPalavrasReservadas();
 
     public String nomeArquivo;
     public AFD a = new AFD();
@@ -26,6 +31,61 @@ public class Principal {
     public Principal(Path arquivoEntrada, Path arquivoAfd) throws Exception {
         a.ler(arquivoAfd.toString());
         nomeArquivo = arquivoEntrada.toString();
+    }
+
+    private static Set<String> criarTabelaPalavrasReservadas() {
+        Set<String> palavras = new HashSet<>();
+        Collections.addAll(palavras,
+                "if", "else", "while", "for", "do", "int", "float", "double",
+                "char", "boolean", "void", "return", "break", "continue",
+                "switch", "case", "true", "false", "null");
+        return palavras;
+    }
+
+    public static void adicionarPalavraReservada(String palavra) {
+        if (palavra != null && !palavra.isEmpty()) {
+            PALAVRAS_RESERVADAS.add(palavra);
+        }
+    }
+
+    public static boolean ehPalavraReservada(String lexema) {
+        return PALAVRAS_RESERVADAS.contains(lexema);
+    }
+
+    public static TipoToken classificarLexema(String lexema) {
+        if (lexema == null || lexema.isEmpty()) {
+            return TipoToken.ERRO;
+        }
+
+        boolean numero = true;
+        boolean identificador = ehLetra(lexema.charAt(0));
+
+        for (int i = 0; i < lexema.length(); i++) {
+            char caractere = lexema.charAt(i);
+            if (!ehDigito(caractere)) {
+                numero = false;
+            }
+            if (i > 0 && !ehLetra(caractere) && !ehDigito(caractere)) {
+                identificador = false;
+            }
+        }
+
+        if (identificador) {
+            return ehPalavraReservada(lexema)
+                    ? TipoToken.PALAVRA_RESERVADA
+                    : TipoToken.IDENTIFICADOR;
+        }
+        return numero ? TipoToken.NUMERO : TipoToken.ERRO;
+    }
+
+    private static boolean ehLetra(char caractere) {
+        return (caractere >= 'a' && caractere <= 'z')
+                || (caractere >= 'A' && caractere <= 'Z')
+                || caractere == '_';
+    }
+
+    private static boolean ehDigito(char caractere) {
+        return caractere >= '0' && caractere <= '9';
     }
 
     public static void main(String[] args) {
@@ -74,7 +134,7 @@ public class Principal {
             if (a.getEstadosFinais().pertence(corrente)) {
                 // O AFD atual chega a F ao consumir o separador após um número.
                 String texto = lexema.substring(0, lexema.length() - 1);
-                return new Token(TipoToken.NUMERO, texto);
+                return new Token(classificarLexema(texto), texto);
             }
             p = proximo(r);
         }

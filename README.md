@@ -23,6 +23,7 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
 | `classes/Token.java` | Representa um token como o par `<tipo, lexema>`. |
 | `enum/TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
+| `afds/` | Implementa a leitura do AFD em XML, estados, símbolos e transições. |
 
 ## Execução
 
@@ -41,22 +42,27 @@ java Principal test/arquivo.txt test/AFD.XML
 ```
 
 Os caminhos informados são relativos ao diretório em que o comando é executado.
-A compilação também precisa das classes do pacote `afds` (`AFD`, `Estado` e
-`Simbolo`), que ainda não estão incluídas neste repositório. Como o projeto usa
-o pacote padrão, inclua os arquivos organizados em subpastas explicitamente na
-compilação.
+Compile os arquivos das subpastas a partir da raiz do repositório:
 
-Atualmente, o AFD de exemplo reconhece números e possui um único estado final;
-por isso, os tokens válidos são classificados como `NUMERO`. Para reconhecer
-outras categorias, o AFD precisará distinguir os estados finais e o analisador
-deverá associá-los aos novos valores de `TipoToken`.
+```sh
+mkdir -p out
+javac -d out Principal.java classes/Token.java enum/TipoToken.java afds/*.java
+java -cp out Principal
+```
+
+Também é possível compilar com um diretório de saída temporário no lugar de
+`out`.
+
+Atualmente, o AFD de exemplo reconhece números e identificadores em letras
+minúsculas. O analisador distingue números, identificadores e palavras
+reservadas pelo conteúdo do lexema após a transição pelo estado final.
 
 ## Próximas etapas
 
 - [x] Organizar os arquivos de exemplo e permitir configurar os caminhos de entrada.
 - [ ] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
-- [x] **Classificação dos Tokens (Par `<Tipo, Lexema>`):** `lexico()` retorna um objeto `Token`. O AFD atual reconhece apenas números, classificados como `NUMERO`.
-- [ ] **Diferenciação de Palavras Reservadas:** Falta uma verificação (geralmente via tabela hash ou lista) para checar se um lexema reconhecido como identificador é, na verdade, uma palavra-chave da linguagem (como `if`, `while`, `int`).
+- [x] **Classificação dos Tokens (Par `<Tipo, Lexema>`):** `lexico()` retorna um objeto `Token` e utiliza `classificarLexema()` para distinguir números, identificadores e palavras reservadas.
+- [x] **Diferenciação de Palavras Reservadas:** Implementada uma tabela de palavras reservadas em `Principal.classificarLexema()`. O mesmo lexema reconhecido como identificador é retornado como `PALAVRA_RESERVADA` quando está na tabela, ou como `IDENTIFICADOR` caso contrário. Palavras adicionais podem ser registradas com `adicionarPalavraReservada()`.
 - [ ] **Regra da Maior Correspondência (*Maximal Munch*) e Retrocesso (*Unget/Unread*):** No código atual, assim que o autômato atinge um estado final (`if (a.getEstadosFinais().pertence(corrente))`), ele para imediatamente. Se o código tiver a variável `contador`, ele vai parar na primeira letra (`c`) se o estado for final. Ele precisa continuar lendo até não haver mais transição válida e **devolver o último caractere lido** ao *buffer* (usando `PushbackReader` ou `mark()`/`reset()` do `BufferedReader`).
 - [ ] **Ignorar Espaços em Branco e Comentários:** O código atual converte quebras de linha (`charLido == 10`) em espaços `' '` e os envia para o AFD. Espaços, tabulações (`\t`), retornos de carro (`\r`) e comentários devem ser consumidos e descartados antes ou durante a formação do token, sem gerar retorno para o próximo estágio.
 - [ ] **Rastreamento de Linha e Coluna:** Não há contadores para `linha` e `coluna`. Sem isso, quando ocorrer um `"erro"`, o compilador não consegue informar ao programador em qual linha do arquivo o erro léxico aconteceu.

@@ -11,6 +11,13 @@
        <elemento valor= "7"/>
        <elemento valor= "8"/>
        <elemento valor= "9"/>
+       <elemento valor= "a"/> <elemento valor= "b"/> <elemento valor= "c"/> <elemento valor= "d"/>
+       <elemento valor= "e"/> <elemento valor= "f"/> <elemento valor= "g"/> <elemento valor= "h"/>
+       <elemento valor= "i"/> <elemento valor= "j"/> <elemento valor= "k"/> <elemento valor= "l"/>
+       <elemento valor= "m"/> <elemento valor= "n"/> <elemento valor= "o"/> <elemento valor= "p"/>
+       <elemento valor= "q"/> <elemento valor= "r"/> <elemento valor= "s"/> <elemento valor= "t"/>
+       <elemento valor= "u"/> <elemento valor= "v"/> <elemento valor= "w"/> <elemento valor= "x"/>
+       <elemento valor= "y"/> <elemento valor= "z"/> <elemento valor= "_"/>
        <elemento valor= "."/>
        <elemento valor= " "/>
        <elemento valor= "\n"/>
@@ -22,6 +29,7 @@
        <elemento valor= "3"/>
        <elemento valor= "4"/>
        <elemento valor= "5"/>
+       <elemento valor= "6"/>
        <elemento valor= "F"/>
    </estados>
 
@@ -88,6 +96,45 @@
 
        <elemento origem="5"  destino="F" simbolo=" "/>
        <elemento origem="5"  destino="F" simbolo="\n"/>
+
+       <!-- Identificadores e palavras reservadas: letra ou underscore seguido de letras, dígitos ou underscore. -->
+       <elemento origem="1" destino="6" simbolo="a"/> <elemento origem="1" destino="6" simbolo="b"/>
+       <elemento origem="1" destino="6" simbolo="c"/> <elemento origem="1" destino="6" simbolo="d"/>
+       <elemento origem="1" destino="6" simbolo="e"/> <elemento origem="1" destino="6" simbolo="f"/>
+       <elemento origem="1" destino="6" simbolo="g"/> <elemento origem="1" destino="6" simbolo="h"/>
+       <elemento origem="1" destino="6" simbolo="i"/> <elemento origem="1" destino="6" simbolo="j"/>
+       <elemento origem="1" destino="6" simbolo="k"/> <elemento origem="1" destino="6" simbolo="l"/>
+       <elemento origem="1" destino="6" simbolo="m"/> <elemento origem="1" destino="6" simbolo="n"/>
+       <elemento origem="1" destino="6" simbolo="o"/> <elemento origem="1" destino="6" simbolo="p"/>
+       <elemento origem="1" destino="6" simbolo="q"/> <elemento origem="1" destino="6" simbolo="r"/>
+       <elemento origem="1" destino="6" simbolo="s"/> <elemento origem="1" destino="6" simbolo="t"/>
+       <elemento origem="1" destino="6" simbolo="u"/> <elemento origem="1" destino="6" simbolo="v"/>
+       <elemento origem="1" destino="6" simbolo="w"/> <elemento origem="1" destino="6" simbolo="x"/>
+       <elemento origem="1" destino="6" simbolo="y"/> <elemento origem="1" destino="6" simbolo="z"/>
+       <elemento origem="1" destino="6" simbolo="_"/>
+
+       <elemento origem="6" destino="6" simbolo="a"/> <elemento origem="6" destino="6" simbolo="b"/>
+       <elemento origem="6" destino="6" simbolo="c"/> <elemento origem="6" destino="6" simbolo="d"/>
+       <elemento origem="6" destino="6" simbolo="e"/> <elemento origem="6" destino="6" simbolo="f"/>
+       <elemento origem="6" destino="6" simbolo="g"/> <elemento origem="6" destino="6" simbolo="h"/>
+       <elemento origem="6" destino="6" simbolo="i"/> <elemento origem="6" destino="6" simbolo="j"/>
+       <elemento origem="6" destino="6" simbolo="k"/> <elemento origem="6" destino="6" simbolo="l"/>
+       <elemento origem="6" destino="6" simbolo="m"/> <elemento origem="6" destino="6" simbolo="n"/>
+       <elemento origem="6" destino="6" simbolo="o"/> <elemento origem="6" destino="6" simbolo="p"/>
+       <elemento origem="6" destino="6" simbolo="q"/> <elemento origem="6" destino="6" simbolo="r"/>
+       <elemento origem="6" destino="6" simbolo="s"/> <elemento origem="6" destino="6" simbolo="t"/>
+       <elemento origem="6" destino="6" simbolo="u"/> <elemento origem="6" destino="6" simbolo="v"/>
+       <elemento origem="6" destino="6" simbolo="w"/> <elemento origem="6" destino="6" simbolo="x"/>
+       <elemento origem="6" destino="6" simbolo="y"/> <elemento origem="6" destino="6" simbolo="z"/>
+       <elemento origem="6" destino="6" simbolo="_"/>
+       <elemento origem="6" destino="6" simbolo="0"/> <elemento origem="6" destino="6" simbolo="1"/>
+       <elemento origem="6" destino="6" simbolo="2"/> <elemento origem="6" destino="6" simbolo="3"/>
+       <elemento origem="6" destino="6" simbolo="4"/> <elemento origem="6" destino="6" simbolo="5"/>
+       <elemento origem="6" destino="6" simbolo="6"/> <elemento origem="6" destino="6" simbolo="7"/>
+       <elemento origem="6" destino="6" simbolo="8"/> <elemento origem="6" destino="6" simbolo="9"/>
+
+       <elemento origem="6" destino="F" simbolo=" "/>
+       <elemento origem="6" destino="F" simbolo="\n"/>
 
    </funcaoPrograma>
 
