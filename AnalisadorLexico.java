@@ -36,20 +36,31 @@ public final class AnalisadorLexico {
         this.palavrasReservadas = Set.copyOf(palavrasReservadas);
     }
 
-    // Devolve os tokens da entrada na ordem em que aparecem. Delimitadores
-    // são reconhecidos pelo AFD e descartados. Ao encontrar um erro léxico,
-    // o token ERRO é o último da lista e a análise para.
+    // Devolve os tokens da entrada na ordem em que aparecem, cada um com a
+    // linha e a coluna em que começa. Delimitadores são reconhecidos pelo AFD
+    // e descartados. Um erro léxico vira um token ERRO e a análise continua
+    // logo depois dele, para que todos os erros apareçam de uma vez.
     public List<Token> analisar(String entrada) {
         Objects.requireNonNull(entrada, "entrada");
         List<Token> tokens = new ArrayList<>();
         int posicao = 0;
+        int linha = 1;
+        int coluna = 1;
         while (posicao < entrada.length()) {
             Reconhecimento r = reconhecer(entrada, posicao);
-            if (r.token.getTipo() != TipoToken.DELIMITADOR) {
-                tokens.add(r.token);
+            String lexema = entrada.substring(posicao, r.fim);
+            if (r.tipo != TipoToken.DELIMITADOR) {
+                tokens.add(new Token(r.tipo, lexema, linha, coluna));
             }
-            if (r.token.getTipo() == TipoToken.ERRO) {
-                break;
+            // Só '\n' muda de linha: em "\r\n" o '\r' conta como coluna e o
+            // '\n' volta para a coluna 1.
+            for (int i = 0; i < lexema.length(); i++) {
+                if (lexema.charAt(i) == '\n') {
+                    linha++;
+                    coluna = 1;
+                } else {
+                    coluna++;
+                }
             }
             posicao = r.fim;
         }
@@ -64,29 +75,32 @@ public final class AnalisadorLexico {
     // último estado final voltam para a entrada, isto é, o próximo token
     // começa logo após o último estado final.
     //
-    // Sem estado final alcançado, devolve ERRO com os símbolos lidos até o
-    // que não tem transição (inclusive) ou até o fim da entrada.
+    // Sem estado final alcançado, devolve ERRO com os símbolos lidos antes do
+    // que não tem transição; se o primeiro símbolo já não tem transição, o
+    // ERRO é só ele. Assim o erro consome ao menos um símbolo (a análise
+    // sempre avança) e nunca engole o início do próximo token.
     private Reconhecimento reconhecer(String entrada, int inicio) {
         Estado corrente = afd.getEstadoInicial();
         Estado ultimoFinal = null;
         int fimAceito = inicio;
         int i = inicio;
         while (i < entrada.length()) {
-            corrente = afd.p(corrente, new Simbolo(entrada.charAt(i)));
-            i++;
-            if (corrente == null) {
+            Estado proximo = afd.p(corrente, new Simbolo(entrada.charAt(i)));
+            if (proximo == null) {
                 break; // movimento indefinido: estado inválido
             }
+            corrente = proximo;
+            i++;
             if (estadosFinais.pertence(corrente)) {
                 ultimoFinal = corrente;
                 fimAceito = i;
             }
         }
         if (ultimoFinal == null) {
-            return new Reconhecimento(new Token(TipoToken.ERRO, entrada.substring(inicio, i)), i);
+            return new Reconhecimento(TipoToken.ERRO, Math.max(i, inicio + 1));
         }
-        String lexema = entrada.substring(inicio, fimAceito);
-        return new Reconhecimento(new Token(tipoDoToken(ultimoFinal, lexema), lexema), fimAceito);
+        return new Reconhecimento(
+                tipoDoToken(ultimoFinal, entrada.substring(inicio, fimAceito)), fimAceito);
     }
 
     // O tipo vem do estado final em que o AFD parou (atributo "token" no XML).
@@ -101,11 +115,11 @@ public final class AnalisadorLexico {
     }
 
     private static final class Reconhecimento {
-        private final Token token;
+        private final TipoToken tipo;
         private final int fim; // índice logo após o lexema consumido
 
-        private Reconhecimento(Token token, int fim) {
-            this.token = token;
+        private Reconhecimento(TipoToken tipo, int fim) {
+            this.tipo = tipo;
             this.fim = fim;
         }
     }

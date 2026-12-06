@@ -60,11 +60,12 @@ public class Principal {
 
     private static void imprimir(Iterable<Token> tokens) {
         for (Token token : tokens) {
+            String posicao = " (linha " + token.getLinha() + ", coluna " + token.getColuna() + ")";
             if (token.getTipo() == TipoToken.ERRO) {
-                System.out.println("Erro léxico: " + token.getLexema());
-                return;
+                System.out.println("Erro léxico: " + token.getLexema() + posicao);
+            } else {
+                System.out.println("Achou: " + token + posicao);
             }
-            System.out.println("Achou: " + token);
         }
         System.out.println("fim");
     }
