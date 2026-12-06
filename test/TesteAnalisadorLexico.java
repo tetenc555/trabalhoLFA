@@ -36,6 +36,7 @@ public final class TesteAnalisadorLexico {
         t.erros();
         t.palavrasReservadas();
         t.linhaEColuna();
+        t.comentarios();
         t.simulacao();
         t.relatar();
     }
@@ -106,6 +107,33 @@ public final class TesteAnalisadorLexico {
                 "PALAVRA_RESERVADA:if@1:12", "IDENTIFICADOR:tmp@1:15",
                 "IDENTIFICADOR:contador@1:19", "PALAVRA_RESERVADA:int@1:28",
                 "PALAVRA_RESERVADA:while@1:32");
+    }
+
+    private void comentarios() {
+        // "//" vai até o fim da linha; o '\n' continua sendo delimitador.
+        analisa("a // x", "IDENTIFICADOR:a@1:1");
+        analisa("a // x $\nb", "IDENTIFICADOR:a@1:1", "IDENTIFICADOR:b@2:1");
+        analisa("a //x\r\nb", "IDENTIFICADOR:a@1:1", "IDENTIFICADOR:b@2:1");
+        analisa("// só comentário");
+        analisa("//");
+        // "/* ... */" pode ocupar várias linhas e separa tokens.
+        analisa("a/* x */b", "IDENTIFICADOR:a@1:1", "IDENTIFICADOR:b@1:9");
+        analisa("1/*x*/2", "NUMERO:1@1:1", "NUMERO:2@1:7");
+        analisa("a /* x\ny */ b", "IDENTIFICADOR:a@1:1", "IDENTIFICADOR:b@2:6");
+        analisa("/**/");
+        analisa("/***/");
+        // Um marcador dentro do outro comentário não tem efeito.
+        analisa("/* // */ a", "IDENTIFICADOR:a@1:10");
+        analisa("// /*\nb", "IDENTIFICADOR:b@2:1");
+        // Sem aninhamento: o primeiro "*/" fecha.
+        analisa("/* /* */ a */", "IDENTIFICADOR:a@1:10", "ERRO:*@1:12", "ERRO:/@1:13");
+        // "/*" sem "*/" é erro com o resto da entrada; "/*/" não fecha.
+        analisa("a /* x", "IDENTIFICADOR:a@1:1", "ERRO:/* x@1:3");
+        analisa("a\n/* x\ny", "IDENTIFICADOR:a@1:1", "ERRO:/* x\ny@2:1");
+        analisa("/*/", "ERRO:/*/@1:1");
+        // '/' e '*' fora de comentário continuam fora do alfabeto.
+        analisa("a / b", "IDENTIFICADOR:a@1:1", "ERRO:/@1:3", "IDENTIFICADOR:b@1:5");
+        analisa("*/", "ERRO:*@1:1", "ERRO:/@1:2");
     }
 
     // AFD.simular (Aula 04): "sim" se a palavra inteira leva a estado final.

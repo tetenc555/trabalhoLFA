@@ -38,8 +38,10 @@ public final class AnalisadorLexico {
 
     // Devolve os tokens da entrada na ordem em que aparecem, cada um com a
     // linha e a coluna em que começa. Delimitadores são reconhecidos pelo AFD
-    // e descartados. Um erro léxico vira um token ERRO e a análise continua
-    // logo depois dele, para que todos os erros apareçam de uma vez.
+    // e descartados; comentários ("//" até o fim da linha e "/* ... */") são
+    // descartados antes de chegar ao AFD. Um erro léxico vira um token ERRO e
+    // a análise continua logo depois dele, para que todos os erros apareçam
+    // de uma vez.
     public List<Token> analisar(String entrada) {
         Objects.requireNonNull(entrada, "entrada");
         List<Token> tokens = new ArrayList<>();
@@ -47,7 +49,10 @@ public final class AnalisadorLexico {
         int linha = 1;
         int coluna = 1;
         while (posicao < entrada.length()) {
-            Reconhecimento r = reconhecer(entrada, posicao);
+            Reconhecimento r = comentario(entrada, posicao);
+            if (r == null) {
+                r = reconhecer(entrada, posicao);
+            }
             String lexema = entrada.substring(posicao, r.fim);
             if (r.tipo != TipoToken.DELIMITADOR) {
                 tokens.add(new Token(r.tipo, lexema, linha, coluna));
@@ -65,6 +70,28 @@ public final class AnalisadorLexico {
             posicao = r.fim;
         }
         return Collections.unmodifiableList(tokens);
+    }
+
+    // Comentários não passam pelo AFD: "/*" e "*/" envolvem qualquer símbolo,
+    // e o XML não tem a classe "outro" para expressar isso. Devolve null se
+    // não há comentário em "inicio".
+    //
+    // "//" vai até antes do próximo '\n' (ou o fim da entrada); o '\n' fica
+    // para o AFD como delimitador. "/*" vai até o primeiro "*/" (sem
+    // aninhamento). O comentário é tratado como DELIMITADOR, isto é,
+    // descartado; "/*" sem "*/" vira ERRO com o resto da entrada.
+    private static Reconhecimento comentario(String entrada, int inicio) {
+        if (entrada.startsWith("//", inicio)) {
+            int fim = entrada.indexOf('\n', inicio);
+            return new Reconhecimento(TipoToken.DELIMITADOR, fim < 0 ? entrada.length() : fim);
+        }
+        if (entrada.startsWith("/*", inicio)) {
+            int fechamento = entrada.indexOf("*/", inicio + 2);
+            return fechamento < 0
+                    ? new Reconhecimento(TipoToken.ERRO, entrada.length())
+                    : new Reconhecimento(TipoToken.DELIMITADOR, fechamento + 2);
+        }
+        return null;
     }
 
     // Reconhece o token de maior comprimento que começa em "inicio".

@@ -82,8 +82,8 @@ java -cp out TesteAnalisadorLexico
 O programa mostra as falhas, se houver, e termina com código 1 quando algum caso falha.
 Cobrem os exemplos do PDF (`tmp`, `a1`, `x0`, `10`, `00001`, `513`), vários
 delimitadores seguidos, token no fim sem delimitador, símbolos inválidos,
-retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas, linha e coluna
-e a simulação `-s`.
+retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas, linha e coluna,
+comentários e a simulação `-s`.
 
 Atualmente, o AFD de exemplo reconhece números inteiros e decimais,
 identificadores em letras minúsculas e delimitadores (branco, tab e quebra de
@@ -93,6 +93,12 @@ em que o AFD parou para classificar o token. Identificadores que estão na
 tabela de palavras reservadas são devolvidos como `PALAVRA_RESERVADA`. Os
 tokens `DELIMITADOR` são reconhecidos pelo AFD e descartados por
 `AnalisadorLexico.analisar()`.
+
+Comentários `//` (até o fim da linha) e `/* ... */` (podem ocupar várias
+linhas, sem aninhamento) são descartados por `AnalisadorLexico.comentario()`
+antes de chegar ao AFD, porque o XML não tem a classe `outro` para expressar
+"qualquer símbolo até `*/`". Um `/*` sem `*/` vira um token `ERRO` com o resto
+da entrada. Fora de comentários, `/` e `*` continuam fora do alfabeto.
 
 ### Relação com os autômatos da Aula 04
 
@@ -111,6 +117,7 @@ autômato e também trata o caso em que mais de um símbolo precisa ser desfeito
 - [x] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
 - [x] **Diferenciação de Palavras Reservadas:** Implementada uma tabela de palavras reservadas consultada em `AnalisadorLexico.tipoDoToken()`. O mesmo lexema reconhecido como identificador é retornado como `PALAVRA_RESERVADA` quando está na tabela, ou como `IDENTIFICADOR` caso contrário. A tabela é imutável e pertence a cada analisador: o padrão é `AnalisadorLexico.PALAVRAS_RESERVADAS_PADRAO`, e outra tabela pode ser passada no construtor.
 - [x] **Regra da Maior Correspondência (*Maximal Munch*) e Retrocesso (*Unget/Unread*):** `AnalisadorLexico.reconhecer()` continua até não haver transição válida ou chegar ao fim da entrada, guarda o último estado final e começa o próximo token logo depois dele; os caracteres lidos além do último lexema aceito voltam para a entrada, sem limite de quantidade.
+- [x] **Ignorar Espaços em Branco e Comentários:** delimitadores são reconhecidos pelo AFD e descartados; comentários `//` e `/* ... */` são descartados antes do AFD; `/*` sem fechamento gera erro léxico.
 - [x] **Rastreamento de Linha e Coluna:** cada `Token` guarda a linha e a coluna (a partir de 1) do primeiro caractere do lexema. Só `\n` muda de linha (em `\r\n` o `\r` conta como coluna) e o tab ocupa uma coluna.
 - [x] **Tratamento de EOF no meio de um token:** se o arquivo terminar antes de o AFD chegar a um estado final, `reconhecer()` retorna um token `ERRO`; se algum estado final foi alcançado, retorna o token do último deles.
 - [ ] **Integração com Tabela de Símbolos:** Falta inserir ou consultar identificadores e literais em uma Tabela de Símbolos para otimizar o uso de memória nas fases seguintes da compilação.
