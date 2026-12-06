@@ -18,8 +18,10 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 
 | Arquivo | Finalidade |
 | --- | --- |
-| `Principal.java` | Driver de terminal: lê o AFD e o arquivo de entrada, chama o `AnalisadorLexico` e imprime os tokens. |
+| `Principal.java` | Ponto de entrada: análise no terminal, simulação (`-s`) ou servidor Web (`-w`). |
 | `AnalisadorLexico.java` | Analisador léxico: `analisar(String)` devolve a lista de tokens do texto. Não lê arquivos nem imprime, para ser reutilizado pela parte Web. |
+| `ServidorWeb.java` | Servidor HTTP do JDK (`com.sun.net.httpserver`): serve a página e responde `POST /analisar` com os tokens em JSON. |
+| `web/index.html` | Página com caixa de texto e tabela de tokens e erros (linha e coluna); clicar num token o seleciona no texto. |
 | `test/AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
 | `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
 | `Token.java` | Representa um token como o par `<tipo, lexema>`. |
@@ -35,10 +37,16 @@ arquivo de entrada e, opcionalmente, o arquivo do AFD:
 ```text
 java Principal [arquivo-entrada] [arquivo-AFD]
 java Principal -s palavra [arquivo-AFD]
+java Principal -w [porta] [arquivo-AFD]
 ```
 
 A opção `-s` executa a simulação do AFD da Aula 04 e responde `sim` ou `não`
 para a palavra informada.
+
+A opção `-w` inicia a versão Web em `http://localhost:8080/` (porta padrão).
+O servidor atende só no endereço local e lê a página de `web/index.html`, por
+isso também deve ser iniciado a partir da raiz do repositório. A entrada é
+limitada a 1 MiB.
 
 Exemplo:
 
@@ -81,7 +89,7 @@ autômato e também trata o caso em que mais de um símbolo precisa ser desfeito
 ## Próximas etapas
 
 - [x] Organizar os arquivos de exemplo e permitir configurar os caminhos de entrada.
-- [ ] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
+- [x] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
 - [x] **Diferenciação de Palavras Reservadas:** Implementada uma tabela de palavras reservadas consultada em `AnalisadorLexico.tipoDoToken()`. O mesmo lexema reconhecido como identificador é retornado como `PALAVRA_RESERVADA` quando está na tabela, ou como `IDENTIFICADOR` caso contrário. A tabela é imutável e pertence a cada analisador: o padrão é `AnalisadorLexico.PALAVRAS_RESERVADAS_PADRAO`, e outra tabela pode ser passada no construtor.
 - [x] **Regra da Maior Correspondência (*Maximal Munch*) e Retrocesso (*Unget/Unread*):** `AnalisadorLexico.reconhecer()` continua até não haver transição válida ou chegar ao fim da entrada, guarda o último estado final e começa o próximo token logo depois dele; os caracteres lidos além do último lexema aceito voltam para a entrada, sem limite de quantidade.
 - [x] **Rastreamento de Linha e Coluna:** cada `Token` guarda a linha e a coluna (a partir de 1) do primeiro caractere do lexema. Só `\n` muda de linha (em `\r\n` o `\r` conta como coluna) e o tab ocupa uma coluna.
@@ -101,4 +109,4 @@ autômato e também trata o caso em que mais de um símbolo precisa ser desfeito
 - [x] **Mensagens de erro e rastreamento:** o erro léxico mostra os símbolos inválidos e sua posição (`Erro léxico: / (linha 1, coluna 3)`).
 - [x] **Continuar após erro léxico:** o erro vira um token `ERRO` e a análise segue, listando todos os erros. O `ERRO` contém os símbolos lidos sem chegar a estado final, sem o símbolo que não tem transição; se o primeiro símbolo já não tem transição, o `ERRO` é só ele. Assim a análise sempre avança e o erro não engole o início do próximo token.
 - [ ] **Testes com os exemplos do PDF:** `tmp`, `a1`, `x0` (identificadores); `10`, `00001`, `513` (inteiros); sequências com vários delimitadores seguidos; entrada que termina sem delimitador; símbolo inválido.
-- [ ] Integrar o analisador a uma aplicação web, com entrada de texto e exibição dos tokens e erros.
+- [x] Integrar o analisador a uma aplicação web, com entrada de texto e exibição dos tokens e erros (`java Principal -w`).

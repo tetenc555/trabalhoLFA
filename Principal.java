@@ -1,25 +1,34 @@
 
 import afds.*;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-// Driver de terminal: lê os arquivos, chama o AnalisadorLexico e imprime.
+// Ponto de entrada: análise no terminal, simulação (-s) ou servidor Web (-w).
 public class Principal {
 
     private static final Path ARQUIVO_AFD_PADRAO = Paths.get("test", "AFD.XML");
     private static final Path ARQUIVO_ENTRADA_PADRAO = Paths.get("test", "arquivo.txt");
+    private static final Path PAGINA_WEB = Paths.get("web", "index.html");
+    private static final int PORTA_PADRAO = 8080;
 
     public static void main(String[] args) {
         if (args.length > 0 && args[0].equals("-s")) {
             simular(args);
             return;
         }
+        if (args.length > 0 && args[0].equals("-w")) {
+            servirWeb(args);
+            return;
+        }
         if (args.length > 2) {
             System.err.println("Uso: java Principal [arquivo-entrada] [arquivo-AFD]");
             System.err.println("     java Principal -s palavra [arquivo-AFD]");
+            System.err.println("     java Principal -w [porta] [arquivo-AFD]");
             return;
         }
 
@@ -47,6 +56,25 @@ public class Principal {
         try {
             Path arquivoAfd = args.length > 2 ? Paths.get(args[2]) : ARQUIVO_AFD_PADRAO;
             System.out.println(lerAfd(arquivoAfd).simular(args[1]));
+        } catch (Exception ex) {
+            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+
+    // Servidor Web só no endereço local (127.0.0.1): não fica exposto na rede.
+    private static void servirWeb(String[] args) {
+        if (args.length > 3) {
+            System.err.println("Uso: java Principal -w [porta] [arquivo-AFD]");
+            return;
+        }
+        try {
+            int porta = args.length > 1 ? Integer.parseInt(args[1]) : PORTA_PADRAO;
+            Path arquivoAfd = args.length > 2 ? Paths.get(args[2]) : ARQUIVO_AFD_PADRAO;
+            ServidorWeb servidor = new ServidorWeb(new AnalisadorLexico(lerAfd(arquivoAfd)), PAGINA_WEB);
+            servidor.iniciar(new InetSocketAddress(InetAddress.getLoopbackAddress(), porta));
+            System.out.println("Servidor em http://localhost:" + porta + "/ (Ctrl+C para encerrar)");
+        } catch (NumberFormatException ex) {
+            System.err.println("Porta inválida: " + args[1]);
         } catch (Exception ex) {
             Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
         }
