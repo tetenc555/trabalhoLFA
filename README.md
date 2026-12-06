@@ -24,6 +24,7 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | `web/index.html` | Página com caixa de texto e tabela de tokens e erros (linha e coluna); clicar num token o seleciona no texto. |
 | `test/AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
 | `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
+| `test/TesteAnalisadorLexico.java` | Testes automatizados do analisador e da simulação (sem bibliotecas externas). |
 | `Token.java` | Representa um token como o par `<tipo, lexema>`. |
 | `TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
 | `afds/` | Implementa a leitura do AFD em XML, estados, símbolos e transições. |
@@ -65,6 +66,24 @@ java -cp out Principal
 
 Também é possível compilar com um diretório de saída temporário no lugar de
 `out`.
+
+### Testes
+
+Os testes ficam em `test/TesteAnalisadorLexico.java`. Usam só o JDK, sem
+bibliotecas externas, e devem ser rodados a partir da raiz (leem
+`test/AFD.XML`):
+
+```sh
+mkdir -p out
+javac -sourcepath . -d out test/TesteAnalisadorLexico.java
+java -cp out TesteAnalisadorLexico
+```
+
+O programa mostra as falhas, se houver, e termina com código 1 quando algum caso falha.
+Cobrem os exemplos do PDF (`tmp`, `a1`, `x0`, `10`, `00001`, `513`), vários
+delimitadores seguidos, token no fim sem delimitador, símbolos inválidos,
+retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas, linha e coluna
+e a simulação `-s`.
 
 Atualmente, o AFD de exemplo reconhece números inteiros e decimais,
 identificadores em letras minúsculas e delimitadores (branco, tab e quebra de
@@ -108,5 +127,5 @@ autômato e também trata o caso em que mais de um símbolo precisa ser desfeito
 - [x] **Revisar o início da análise:** o fim é detectado pelo fim da entrada, e não pelo teste "estado inicial é final".
 - [x] **Mensagens de erro e rastreamento:** o erro léxico mostra os símbolos inválidos e sua posição (`Erro léxico: / (linha 1, coluna 3)`).
 - [x] **Continuar após erro léxico:** o erro vira um token `ERRO` e a análise segue, listando todos os erros. O `ERRO` contém os símbolos lidos sem chegar a estado final, sem o símbolo que não tem transição; se o primeiro símbolo já não tem transição, o `ERRO` é só ele. Assim a análise sempre avança e o erro não engole o início do próximo token.
-- [ ] **Testes com os exemplos do PDF:** `tmp`, `a1`, `x0` (identificadores); `10`, `00001`, `513` (inteiros); sequências com vários delimitadores seguidos; entrada que termina sem delimitador; símbolo inválido.
+- [x] **Testes com os exemplos do PDF:** `tmp`, `a1`, `x0` (identificadores); `10`, `00001`, `513` (inteiros); sequências com vários delimitadores seguidos; entrada que termina sem delimitador; símbolo inválido (`test/TesteAnalisadorLexico.java`, ver "Testes").
 - [x] Integrar o analisador a uma aplicação web, com entrada de texto e exibição dos tokens e erros (`java Principal -w`).
