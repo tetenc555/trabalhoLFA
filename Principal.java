@@ -52,58 +52,25 @@ public class Principal {
         return PALAVRAS_RESERVADAS.contains(lexema);
     }
 
-    public static TipoToken classificarLexema(String lexema) {
-        if (lexema == null || lexema.isEmpty()) {
-            return TipoToken.ERRO;
+    // O tipo vem do estado final em que o AFD parou (atributo "token" no XML).
+    // Palavras reservadas são reconhecidas pelo AFD como identificadores e
+    // depois consultadas na tabela.
+    public TipoToken tipoDoToken(Estado estadoFinal, String lexema) {
+        TipoToken tipo = TipoToken.valueOf(a.getToken(estadoFinal));
+        if (tipo == TipoToken.IDENTIFICADOR && ehPalavraReservada(lexema)) {
+            return TipoToken.PALAVRA_RESERVADA;
         }
-
-        boolean numero = true;
-        boolean pontoDecimal = false;
-        int digitosAntesDoPonto = 0;
-        int digitosDepoisDoPonto = 0;
-        boolean identificador = ehLetra(lexema.charAt(0));
-
-        for (int i = 0; i < lexema.length(); i++) {
-            char caractere = lexema.charAt(i);
-            if (ehDigito(caractere)) {
-                if (pontoDecimal) {
-                    digitosDepoisDoPonto++;
-                } else {
-                    digitosAntesDoPonto++;
-                }
-            } else if (caractere == '.' && !pontoDecimal && digitosAntesDoPonto > 0) {
-                pontoDecimal = true;
-            } else {
-                numero = false;
-            }
-            if (i > 0 && !ehLetra(caractere) && !ehDigito(caractere)) {
-                identificador = false;
-            }
-        }
-        numero &= digitosAntesDoPonto > 0
-                && (!pontoDecimal || digitosDepoisDoPonto > 0);
-
-        if (identificador) {
-            return ehPalavraReservada(lexema)
-                    ? TipoToken.PALAVRA_RESERVADA
-                    : TipoToken.IDENTIFICADOR;
-        }
-        return numero ? TipoToken.NUMERO : TipoToken.ERRO;
-    }
-
-    private static boolean ehLetra(char caractere) {
-        return (caractere >= 'a' && caractere <= 'z')
-                || (caractere >= 'A' && caractere <= 'Z')
-                || caractere == '_';
-    }
-
-    private static boolean ehDigito(char caractere) {
-        return caractere >= '0' && caractere <= '9';
+        return tipo;
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("-s")) {
+            simular(args);
+            return;
+        }
         if (args.length > 2) {
             System.err.println("Uso: java Principal [arquivo-entrada] [arquivo-AFD]");
+            System.err.println("     java Principal -s palavra [arquivo-AFD]");
             return;
         }
 
@@ -121,6 +88,21 @@ public class Principal {
         }
     }
 
+    // Simulação da Aula 04: responde "sim" ou "não" para uma palavra.
+    private static void simular(String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            System.err.println("Uso: java Principal -s palavra [arquivo-AFD]");
+            return;
+        }
+        try {
+            Path arquivoAfd = args.length > 2 ? Paths.get(args[2]) : ARQUIVO_AFD_PADRAO;
+            Principal t = new Principal(ARQUIVO_ENTRADA_PADRAO, arquivoAfd);
+            System.out.println(t.a.simular(args[1]));
+        } catch (Exception ex) {
+            Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+
     public Simbolo proximo(PushbackReader reader) throws IOException {
         int charLido;
         if ((charLido = reader.read()) != -1) {
@@ -129,99 +111,39 @@ public class Principal {
         return null;
     }
 
-    // Retorna null no fim do arquivo e um token do tipo ERRO em caso de erro léxico.
+    // Retorna o token de maior comprimento aceito pelo AFD, null no fim do
+    // arquivo e um token do tipo ERRO em caso de erro léxico.
+    //
+    // Equivale aos autômatos da Aula 04 com a transição "outro*": em vez de
+    // ler um símbolo "outro" e desfazer a leitura, o AFD segue até não haver
+    // transição (ou até o EOF) e os símbolos lidos depois do último estado
+    // final são devolvidos à entrada.
     public Token lexico(PushbackReader r) throws IOException {
         StringBuilder lexema = new StringBuilder();
         ConjuntoEstados estadosFinais = a.getEstadosFinais();
         corrente = a.getEstadoInicial();
+        Estado ultimoFinal = null;
         int comprimentoAceito = 0;
-
-        Token erroIgnoraveis = ignorarEspacosEComentarios(r);
-        if (erroIgnoraveis != null) {
-            return erroIgnoraveis;
-        }
 
         Simbolo p = proximo(r);
         while (p != null) {
             lexema.append(p.toString());
             corrente = a.p(corrente, p);
             if (corrente == null) {
-                if (comprimentoAceito > 0) {
-                    devolverSufixo(r, lexema, comprimentoAceito);
-                    String texto = lexema.substring(0, comprimentoAceito);
-                    return new Token(classificarLexema(texto), texto);
-                }
-                return new Token(TipoToken.ERRO, lexema.toString());
+                break; // movimento indefinido: estado inválido
             }
             if (estadosFinais.pertence(corrente)) {
+                ultimoFinal = corrente;
                 comprimentoAceito = lexema.length();
             }
             p = proximo(r);
         }
-        if (comprimentoAceito > 0) {
-            devolverSufixo(r, lexema, comprimentoAceito);
-            String texto = lexema.substring(0, comprimentoAceito);
-            return new Token(classificarLexema(texto), texto);
+        if (ultimoFinal == null) {
+            return lexema.length() == 0 ? null : new Token(TipoToken.ERRO, lexema.toString());
         }
-        return lexema.length() == 0 ? null : new Token(TipoToken.ERRO, lexema.toString());
-    }
-
-    private Token ignorarEspacosEComentarios(PushbackReader reader) throws IOException {
-        int caractere;
-        while ((caractere = reader.read()) != -1) {
-            if (Character.isWhitespace((char) caractere)) {
-                continue;
-            }
-
-            if (caractere == '/') {
-                int seguinte = reader.read();
-                if (seguinte == '/') {
-                    consumirComentarioDeLinha(reader);
-                    continue;
-                }
-                if (seguinte == '*') {
-                    Token erro = consumirComentarioDeBloco(reader);
-                    if (erro != null) {
-                        return erro;
-                    }
-                    continue;
-                }
-                if (seguinte != -1) {
-                    reader.unread(seguinte);
-                }
-            }
-
-            reader.unread(caractere);
-            return null;
-        }
-        return null;
-    }
-
-    private void consumirComentarioDeLinha(PushbackReader reader) throws IOException {
-        int caractere;
-        while ((caractere = reader.read()) != -1 && caractere != '\n' && caractere != '\r') {
-            // Consome o comentário até o fim da linha.
-        }
-        if (caractere == '\r') {
-            int seguinte = reader.read();
-            if (seguinte != '\n' && seguinte != -1) {
-                reader.unread(seguinte);
-            }
-        }
-    }
-
-    private Token consumirComentarioDeBloco(PushbackReader reader) throws IOException {
-        StringBuilder comentario = new StringBuilder("/*");
-        int anterior = -1;
-        int caractere;
-        while ((caractere = reader.read()) != -1) {
-            comentario.append((char) caractere);
-            if (anterior == '*' && caractere == '/') {
-                return null;
-            }
-            anterior = caractere;
-        }
-        return new Token(TipoToken.ERRO, comentario.toString());
+        devolverSufixo(r, lexema, comprimentoAceito);
+        String texto = lexema.substring(0, comprimentoAceito);
+        return new Token(tipoDoToken(ultimoFinal, texto), texto);
     }
 
     private void devolverSufixo(PushbackReader reader, StringBuilder lexema,
@@ -239,7 +161,9 @@ public class Principal {
                 Files.newBufferedReader(Paths.get(nomeArquivo)), 2)) {
             Token achou = lexico(reader);
             while (achou != null && achou.getTipo() != TipoToken.ERRO) {
-                System.out.println("Achou: " + achou);
+                if (achou.getTipo() != TipoToken.DELIMITADOR) { // delimitadores são descartados
+                    System.out.println("Achou: " + achou);
+                }
                 achou = lexico(reader);
             }
             if (achou == null) {

@@ -21,6 +21,8 @@
        <elemento valor= "."/>
        <elemento valor= " "/>
        <elemento valor= "\n"/>
+       <elemento valor= "\t"/>
+       <elemento valor= "\r"/>
    </simbolos>
 
    <estados>
@@ -30,13 +32,16 @@
        <elemento valor= "4"/>
        <elemento valor= "5"/>
        <elemento valor= "6"/>
+       <elemento valor= "7"/>
    </estados>
 
+   <!-- Cada estado final informa o tipo de token que reconhece (valor de TipoToken). -->
    <estadosFinais>
-       <elemento valor="2"/>
-       <elemento valor="4"/>
-       <elemento valor="5"/>
-       <elemento valor="6"/>
+       <elemento valor="2" token="NUMERO"/>
+       <elemento valor="4" token="NUMERO"/>
+       <elemento valor="5" token="NUMERO"/>
+       <elemento valor="6" token="IDENTIFICADOR"/>
+       <elemento valor="7" token="DELIMITADOR"/>
    </estadosFinais>
 
    <funcaoPrograma>
@@ -136,6 +141,15 @@
        <elemento origem="6" destino="6" simbolo="6"/> <elemento origem="6" destino="6" simbolo="7"/>
        <elemento origem="6" destino="6" simbolo="8"/> <elemento origem="6" destino="6" simbolo="9"/>
 
+       <!-- Delimitadores (Aula 04): del del*, com del = { branco, tab, quebra de linha }. -->
+       <elemento origem="1" destino="7" simbolo=" "/>
+       <elemento origem="1" destino="7" simbolo="\t"/>
+       <elemento origem="1" destino="7" simbolo="\n"/>
+       <elemento origem="1" destino="7" simbolo="\r"/>
+       <elemento origem="7" destino="7" simbolo=" "/>
+       <elemento origem="7" destino="7" simbolo="\t"/>
+       <elemento origem="7" destino="7" simbolo="\n"/>
+       <elemento origem="7" destino="7" simbolo="\r"/>
    </funcaoPrograma>
 
    <estadoInicial valor= "1"/>

@@ -21,8 +21,8 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | `Principal.java` | Inicializa o AFD, lê a entrada e coordena a análise léxica. |
 | `test/AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
 | `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
-| `classes/Token.java` | Representa um token como o par `<tipo, lexema>`. |
-| `enum/TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
+| `Token.java` | Representa um token como o par `<tipo, lexema>`. |
+| `TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
 | `afds/` | Implementa a leitura do AFD em XML, estados, símbolos e transições. |
 
 ## Execução
@@ -33,7 +33,11 @@ arquivo de entrada e, opcionalmente, o arquivo do AFD:
 
 ```text
 java Principal [arquivo-entrada] [arquivo-AFD]
+java Principal -s palavra [arquivo-AFD]
 ```
+
+A opção `-s` executa a simulação do AFD da Aula 04 e responde `sim` ou `não`
+para a palavra informada.
 
 Exemplo:
 
@@ -46,39 +50,52 @@ Compile os arquivos das subpastas a partir da raiz do repositório:
 
 ```sh
 mkdir -p out
-javac -d out Principal.java classes/Token.java enum/TipoToken.java afds/*.java
+javac -sourcepath . -d out Principal.java
 java -cp out Principal
 ```
 
 Também é possível compilar com um diretório de saída temporário no lugar de
 `out`.
 
-Atualmente, o AFD de exemplo reconhece números inteiros e decimais e
-identificadores em letras minúsculas. O analisador distingue números,
-identificadores e palavras reservadas pelo conteúdo do lexema.
+Atualmente, o AFD de exemplo reconhece números inteiros e decimais,
+identificadores em letras minúsculas e delimitadores (branco, tab e quebra de
+linha). Cada estado final declara no XML o tipo de token que reconhece
+(atributo `token`, com um valor de `TipoToken`); o analisador usa o estado final
+em que o AFD parou para classificar o token. Identificadores que estão na
+tabela de palavras reservadas são devolvidos como `PALAVRA_RESERVADA`. Os
+tokens `DELIMITADOR` são reconhecidos pelo AFD e descartados pelo driver.
+
+### Relação com os autômatos da Aula 04
+
+Nos autômatos da Aula 04, o token é aceito ao ler um símbolo `outro`, que leva a
+um estado final marcado com `*`, e essa última leitura é desfeita. Aqui, o AFD
+segue enquanto houver transição (regra da maior correspondência), guarda o
+último estado final alcançado e, quando a transição não existe ou chega o EOF,
+devolve à entrada os símbolos lidos depois desse estado. As duas formas aceitam
+os mesmos tokens. Esta, porém, dispensa listar a transição `outro` em cada
+autômato e também trata o caso em que mais de um símbolo precisa ser desfeito
+(ex.: `3.` é lido como `3` e o `.` volta para a entrada).
 
 ## Próximas etapas
 
 - [x] Organizar os arquivos de exemplo e permitir configurar os caminhos de entrada.
 - [ ] Melhorar a apresentação das mensagens de erro e dos resultados da análise.
-- [x] **Classificação dos Tokens (Par `<Tipo, Lexema>`):** `lexico()` retorna um objeto `Token` e utiliza `classificarLexema()` para distinguir números, identificadores e palavras reservadas.
-- [x] **Diferenciação de Palavras Reservadas:** Implementada uma tabela de palavras reservadas em `Principal.classificarLexema()`. O mesmo lexema reconhecido como identificador é retornado como `PALAVRA_RESERVADA` quando está na tabela, ou como `IDENTIFICADOR` caso contrário. Palavras adicionais podem ser registradas com `adicionarPalavraReservada()`.
+- [x] **Diferenciação de Palavras Reservadas:** Implementada uma tabela de palavras reservadas consultada em `Principal.tipoDoToken()`. O mesmo lexema reconhecido como identificador é retornado como `PALAVRA_RESERVADA` quando está na tabela, ou como `IDENTIFICADOR` caso contrário. Palavras adicionais podem ser registradas com `adicionarPalavraReservada()`.
 - [x] **Regra da Maior Correspondência (*Maximal Munch*) e Retrocesso (*Unget/Unread*):** `lexico()` continua até não haver transição válida ou chegar ao EOF, guarda o último estado final e devolve ao `PushbackReader` os caracteres lidos além do último lexema aceito.
-- [x] **Ignorar Espaços em Branco e Comentários:** espaços, tabulações, quebras de linha, comentários `//` e comentários `/* ... */` são consumidos antes do próximo token; comentários de bloco sem fechamento geram erro léxico.
 - [ ] **Rastreamento de Linha e Coluna:** Não há contadores para `linha` e `coluna`. Sem isso, quando ocorrer um `"erro"`, o compilador não consegue informar ao programador em qual linha do arquivo o erro léxico aconteceu.
 - [x] **Tratamento de EOF no meio de um token:** se o arquivo terminar antes de o AFD chegar a um estado final, `lexico()` retorna um token `ERRO`; se o último estado alcançado for final, retorna o token válido.
 - [ ] **Integração com Tabela de Símbolos:** Falta inserir ou consultar identificadores e literais em uma Tabela de Símbolos para otimizar o uso de memória nas fases seguintes da compilação.
-- [ ] **Simulação do AFD (Aula 04):** implementar o algoritmo de simulação (`s := s0; enquanto c != eof: s := movimento(s,c)`) que responde "sim"/"não" para uma palavra, tratando `movimento` indefinido como estado inválido.
+- [x] **Simulação do AFD (Aula 04):** `AFD.simular()` implementa o algoritmo (`s := s0; enquanto c != eof: s := movimento(s,c)`) e responde "sim"/"não"; `movimento` indefinido leva ao estado inválido (`null`). Disponível por `java Principal -s palavra`.
 - [ ] **Classes de símbolos no AFD:** permitir no `AFD.XML` (ou na leitura) as classes `letra` (a–z), `dígito` (0–9), `del` (branco, tab, quebra de linha) e `outro = A − {...}`, evitando listar um símbolo por transição.
-- [ ] **AFDs do analisador léxico:** definir no `AFD.XML` os três autômatos do PDF:
+- [x] **AFDs do analisador léxico:** os três autômatos do PDF estão no `AFD.XML` (estados 7, 6 e 2/5); a transição `outro*` é substituída pelo retrocesso ao último estado final (ver "Relação com os autômatos da Aula 04"):
   - delimitadores: `del` `del*` `outro*`
   - identificadores: `letra` `(letra | dígito)*` `outro*`
-  - inteiros sem ssinal: `dígito` `dígito*` `outro*`
+  - inteiros sem sinal: `dígito` `dígito*` `outro*`
 - [x] **Retrocesso para o último estado final:** quando a leitura ultrapassa o último estado final, os caracteres excedentes são devolvidos à entrada para o próximo token.
-- [x] **Classificação dos tokens (par `<Tipo, Lexema>`):** `lexico()` retorna `Token` com tipo e lexema, determinado pelo estado final e pela tabela de palavras reservadas.
-- [ ] **Delimitadores como token:** tratar branco, tab (`\t`), retorno de carro (`\r`) e quebra de linha (`\n`) como a classe `del` (hoje só `\n` vira `' '`). O token de delimitador é reconhecido pelo AFD e descartado pelo driver, sem aparecer na saída.
-- [ ] **Tratamento do EOF como símbolo `outro`:** ao chegar ao fim do arquivo, enviar um símbolo `eof` ao AFD. Assim, um token no final do texto sem delimitador depois (ex.: `abc<eof>`) é reconhecido. Se o EOF ocorrer em estado não final, reportar erro léxico em vez de retornar `"fim"`.
-- [ ] **Revisar o início de `lexico()`:** o teste "estado inicial é final → retorna `fim`" não corresponde ao PDF (o estado inicial não é final nesses AFDs). O fim deve ser detectado pela leitura de EOF.
+- [x] **Classificação dos tokens (par `<Tipo, Lexema>`):** `lexico()` retorna `Token` com tipo e lexema; o tipo vem do atributo `token` do estado final no `AFD.XML`, e a tabela de palavras reservadas separa `PALAVRA_RESERVADA` de `IDENTIFICADOR`.
+- [x] **Delimitadores como token:** branco, tab (`\t`), retorno de carro (`\r`) e quebra de linha (`\n`) formam o autômato `del del*` no `AFD.XML` (estado 7, token `DELIMITADOR`). O token é reconhecido pelo AFD e descartado pelo driver, sem aparecer na saída.
+- [x] **Tratamento do EOF como símbolo `outro`:** um token no final do texto sem delimitador depois (ex.: `abc<eof>`) é reconhecido; se o EOF ocorrer sem estado final alcançado, é reportado erro léxico.
+- [x] **Revisar o início de `lexico()`:** o fim é detectado pela leitura de EOF, e não pelo teste "estado inicial é final".
 - [ ] **Mensagens de erro e rastreamento:** contar `linha` e `coluna` durante a leitura e exibir no erro léxico o caractere inválido e sua posição. Melhorar também a apresentação dos resultados.
 - [ ] **Testes com os exemplos do PDF:** `tmp`, `a1`, `x0` (identificadores); `10`, `00001`, `513` (inteiros); sequências com vários delimitadores seguidos; entrada que termina sem delimitador; símbolo inválido.
 - [ ] Integrar o analisador a uma aplicação web, com entrada de texto e exibição dos tokens e erros.

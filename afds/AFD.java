@@ -2,11 +2,8 @@ package afds;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -17,7 +14,8 @@ import org.xml.sax.SAXException;
 public final class AFD {
     private final Map<String, Estado> estados = new HashMap<>();
     private final Map<Transicao, Estado> transicoes = new HashMap<>();
-    private final Set<Estado> estadosFinais = new HashSet<>();
+    // Estado final -> tipo do token que ele reconhece (atributo "token" no XML).
+    private final Map<Estado, String> estadosFinais = new HashMap<>();
     private Estado estadoInicial;
 
     public void ler(String arquivo) throws IOException, ParserConfigurationException, SAXException {
@@ -47,7 +45,26 @@ public final class AFD {
     }
 
     public ConjuntoEstados getEstadosFinais() {
-        return new ConjuntoEstados(estadosFinais);
+        return new ConjuntoEstados(estadosFinais.keySet());
+    }
+
+    // Tipo do token reconhecido por um estado final; null se o estado não é final.
+    public String getToken(Estado estadoFinal) {
+        return estadosFinais.get(estadoFinal);
+    }
+
+    // Simulação do AFD (Aula 04):
+    //   s := s0; c := próximo();
+    //   enquanto c != eof faça s := movimento(s, c); c := próximo();
+    //   se s estiver em F então "sim" senão "não"
+    // movimento(s, c) é p(s, c), que devolve null (estado inválido) quando
+    // a transição não é definida; p(null, c) continua inválido até o fim.
+    public String simular(String palavra) {
+        Estado s = estadoInicial;
+        for (char c : palavra.toCharArray()) {
+            s = p(s, new Simbolo(c));
+        }
+        return s != null && estadosFinais.containsKey(s) ? "sim" : "não";
     }
 
     public Estado p(Estado origem, Simbolo simbolo) {
@@ -88,12 +105,17 @@ public final class AFD {
         }
         NodeList elementos = ((Element) nos.item(0)).getElementsByTagName("elemento");
         for (int i = 0; i < elementos.getLength(); i++) {
-            String valor = ((Element) elementos.item(i)).getAttribute("valor");
+            Element elemento = (Element) elementos.item(i);
+            String valor = elemento.getAttribute("valor");
             Estado estado = estados.get(valor);
             if (estado == null) {
                 throw new IOException("Estado final não declarado: " + valor);
             }
-            estadosFinais.add(estado);
+            String token = elemento.getAttribute("token");
+            if (token.isEmpty()) {
+                throw new IOException("Estado final sem atributo token: " + valor);
+            }
+            estadosFinais.put(estado, token);
         }
     }
 
@@ -137,7 +159,7 @@ public final class AFD {
     @Override
     public String toString() {
         return "AFD{estadoInicial=" + estadoInicial
-                + ", estadosFinais=" + Collections.unmodifiableSet(estadosFinais)
+                + ", estadosFinais=" + estadosFinais
                 + ", transicoes=" + transicoes.size() + "}";
     }
 
