@@ -66,7 +66,16 @@ java -cp out Principal -w [porta] [arquivo-AFD]
 | `-w [porta]` | Inicia a versão Web. | porta `8080`, AFD `test/AFD.XML` |
 
 Para informar só o AFD na opção `-w`, informe também a porta
-(`-w 8080 outro-AFD.XML`). Argumentos a mais mostram a mensagem de uso.
+(`-w 8080 outro-AFD.XML`). O arquivo de entrada deve estar em UTF-8.
+
+Em caso de erro, o programa mostra uma mensagem de uma linha e termina com
+código diferente de zero:
+
+| Código | Quando |
+| --- | --- |
+| `0` | Sucesso. Erros léxicos fazem parte do resultado da análise, não são erro de execução. |
+| `1` | Arquivo não encontrado, entrada fora de UTF-8, AFD inválido ou porta em uso. |
+| `2` | Argumentos inválidos (quantidade errada, porta não numérica ou fora de 1–65535); mostra também a mensagem de uso. |
 
 Exemplos:
 
@@ -108,7 +117,7 @@ O programa mostra as falhas, se houver, e termina com código 1 quando algum cas
 Cobrem os exemplos do PDF (`tmp`, `a1`, `x0`, `10`, `00001`, `513`), vários
 delimitadores seguidos, token no fim sem delimitador, símbolos inválidos,
 retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas, linha e coluna,
-comentários e a simulação `-s`.
+comentários, a simulação `-s` e as mensagens e códigos de saída da linha de comando.
 
 ## Funcionamento
 

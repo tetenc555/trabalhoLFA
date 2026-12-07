@@ -1,4 +1,12 @@
 import afds.AFD;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +47,7 @@ public final class TesteAnalisadorLexico {
         t.linhaEColuna();
         t.comentarios();
         t.simulacao();
+        t.linhaDeComando();
         t.relatar();
     }
 
@@ -149,6 +158,49 @@ public final class TesteAnalisadorLexico {
         simula("", "não");
     }
 
+    // Principal.executar: códigos de saída e mensagens de erro, sem o
+    // servidor no ar (ele manteria a JVM rodando).
+    private void linhaDeComando() throws IOException {
+        executa(0, "Achou: <PALAVRA_RESERVADA, if> (linha 1, coluna 12)");
+        executa(0, "sim", "-s", "tmp");
+        executa(0, "não", "-s", "3.");
+
+        Path entrada = Files.createTempFile("entrada", ".txt");
+        Path invalida = Files.createTempFile("latin1", ".txt");
+        Path afdInvalido = Files.createTempFile("afd", ".xml");
+        try {
+            Files.write(entrada, "tmp 3.".getBytes(StandardCharsets.UTF_8));
+            executa(0, "Erro léxico: . (linha 1, coluna 6)", entrada.toString());
+            Files.write(invalida, new byte[] {'a', ' ', (byte) 0xE7}); // "ç" em Latin-1
+            executa(Principal.FALHA, "Arquivo não está em UTF-8: " + invalida, invalida.toString());
+            Files.write(afdInvalido, "<afd/>".getBytes(StandardCharsets.UTF_8));
+            executa(Principal.FALHA, "AFD inválido em " + afdInvalido + ": O XML não define estados",
+                    entrada.toString(), afdInvalido.toString());
+            executa(Principal.FALHA, "AFD inválido em " + afdInvalido, "-s", "a", afdInvalido.toString());
+        } finally {
+            Files.delete(entrada);
+            Files.delete(invalida);
+            Files.delete(afdInvalido);
+        }
+
+        executa(Principal.FALHA, "Arquivo não encontrado: nao-existe.txt", "nao-existe.txt");
+        executa(Principal.FALHA, "Arquivo não encontrado: nao-existe.xml", "-s", "a", "nao-existe.xml");
+        executa(Principal.FALHA, "Arquivo não encontrado: test", "test");
+
+        executa(Principal.USO_INVALIDO, Principal.USO, "a", "b", "c");
+        executa(Principal.USO_INVALIDO, Principal.USO, "-s");
+        executa(Principal.USO_INVALIDO, Principal.USO, "-s", "a", "b", "c");
+        executa(Principal.USO_INVALIDO, Principal.USO, "-w", "1", "2", "3");
+        executa(Principal.USO_INVALIDO, "Porta inválida: abc", "-w", "abc");
+        executa(Principal.USO_INVALIDO, "Porta fora do intervalo 1-65535: 0", "-w", "0");
+        executa(Principal.USO_INVALIDO, "Porta fora do intervalo 1-65535: 65536", "-w", "65536");
+
+        try (ServerSocket ocupada = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            int porta = ocupada.getLocalPort();
+            executa(Principal.FALHA, "Porta " + porta + " indisponível", "-w", String.valueOf(porta));
+        }
+    }
+
     private void analisa(String entrada, String... esperado) {
         analisa(analisador, entrada, esperado);
     }
@@ -167,6 +219,22 @@ public final class TesteAnalisadorLexico {
 
     private void simula(String palavra, String esperado) {
         verifica("simular " + visivel(palavra), esperado, afd.simular(palavra));
+    }
+
+    // Verifica o código de saída e se a saída (out + err) contém o trecho.
+    private void executa(int codigo, String trecho, String... args) throws IOException {
+        ByteArrayOutputStream saida = new ByteArrayOutputStream();
+        int obtido;
+        try (PrintStream ps = new PrintStream(saida, true, "UTF-8")) {
+            obtido = Principal.executar(args, ps, ps);
+        }
+        String texto = new String(saida.toByteArray(), StandardCharsets.UTF_8);
+        String caso = "executar " + Arrays.toString(args);
+        executados++;
+        if (obtido != codigo || !texto.contains(trecho)) {
+            falhas.add(caso + "\n    esperado: código " + codigo + ", saída com \"" + trecho + "\""
+                    + "\n    obtido:   código " + obtido + ", saída:\n" + texto);
+        }
     }
 
     private void verifica(String caso, Object esperado, Object obtido) {
