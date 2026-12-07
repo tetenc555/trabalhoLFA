@@ -91,3 +91,7 @@ recebe o texto puro (UTF-8; bytes inválidos dão erro 400) e devolve os tokens 
 ```sh
 curl -X POST --data-binary 'if tmp 10' http://localhost:8080/analisar
 ```
+
+## Apresentação
+
+Slides do trabalho: <https://canva.link/9u05mgxmjsbcur3>
