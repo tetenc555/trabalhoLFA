@@ -2,7 +2,7 @@
 
 ## Sobre o projeto
 
-Este projeto é um protótipo inicial de um framework para análise léxica, desenvolvido como trabalho acadêmico para a disciplina de **Linguagens Formais e Autômatos**. A proposta é estudar, na prática, como um Autômato Finito Determinístico (AFD) pode reconhecer sequências de caracteres e identificar tokens. O projeto também será aplicado à web.
+Este projeto é um protótipo inicial de um framework para análise léxica, desenvolvido como trabalho acadêmico para a disciplina de **Linguagens Formais e Autômatos**. A proposta é estudar, na prática, como um Autômato Finito Determinístico (AFD) pode reconhecer sequências de caracteres e identificar tokens. O analisador pode ser usado no terminal ou por uma página Web servida em `localhost`.
 
 ## Tarefas realizadas
 
@@ -31,47 +31,72 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 
 ## Execução
 
-Execute o programa a partir da raiz do repositório. Sem argumentos, ele carrega
-`test/arquivo.txt` e `test/AFD.XML`. Também é possível informar primeiro o
-arquivo de entrada e, opcionalmente, o arquivo do AFD:
+### Requisitos
 
-```text
-java Principal [arquivo-entrada] [arquivo-AFD]
-java Principal -s palavra [arquivo-AFD]
-java Principal -w [porta] [arquivo-AFD]
-```
+- JDK 8 ou superior (`javac` e `java`). Não há bibliotecas externas: o
+  servidor Web usa o `com.sun.net.httpserver`, que já vem no JDK.
+- Todos os comandos abaixo devem ser executados a partir da raiz do
+  repositório: os arquivos padrão (`test/AFD.XML`, `test/arquivo.txt` e
+  `web/index.html`) e os caminhos informados são relativos a ela.
 
-A opção `-s` executa a simulação do AFD da Aula 04 e responde `sim` ou `não`
-para a palavra informada.
-
-A opção `-w` inicia a versão Web em `http://localhost:8080/` (porta padrão).
-O servidor atende só no endereço local e lê a página de `web/index.html`, por
-isso também deve ser iniciado a partir da raiz do repositório. A entrada é
-limitada a 1 MiB.
-
-Exemplo:
-
-```text
-java Principal test/arquivo.txt test/AFD.XML
-```
-
-Os caminhos informados são relativos ao diretório em que o comando é executado.
-Compile os arquivos das subpastas a partir da raiz do repositório:
+### Compilação
 
 ```sh
 mkdir -p out
 javac -sourcepath . -d out Principal.java
-java -cp out Principal
 ```
 
-Também é possível compilar com um diretório de saída temporário no lugar de
-`out`.
+No Windows (`cmd`), use `mkdir out` no lugar de `mkdir -p out`. As classes
+compiladas ficam em `out/`, que não vai para o repositório. Para gerar classes
+que rodem num Java mais antigo que o JDK usado na compilação, acrescente
+`--release 8` ao `javac`.
+
+### Uso
+
+```text
+java -cp out Principal [arquivo-entrada] [arquivo-AFD]
+java -cp out Principal -s palavra [arquivo-AFD]
+java -cp out Principal -w [porta] [arquivo-AFD]
+```
+
+| Opção | O que faz | Padrões |
+| --- | --- | --- |
+| (nenhuma) | Analisa o arquivo de entrada e imprime cada token como `<TIPO, lexema>` com linha e coluna; erros léxicos aparecem na mesma lista. | entrada `test/arquivo.txt`, AFD `test/AFD.XML` |
+| `-s palavra` | Simulação do AFD da Aula 04: responde `sim` se a palavra inteira leva a um estado final, ou `não`. | AFD `test/AFD.XML` |
+| `-w [porta]` | Inicia a versão Web. | porta `8080`, AFD `test/AFD.XML` |
+
+Para informar só o AFD na opção `-w`, informe também a porta
+(`-w 8080 outro-AFD.XML`). Argumentos a mais mostram a mensagem de uso.
+
+Exemplos:
+
+```sh
+java -cp out Principal
+java -cp out Principal test/arquivo.txt test/AFD.XML
+java -cp out Principal -s tmp        # sim
+java -cp out Principal -s 3.         # não
+java -cp out Principal -w            # http://localhost:8080/
+```
+
+### Versão Web
+
+Com `java -cp out Principal -w` em execução, abra `http://localhost:8080/` no
+navegador, digite ou cole o texto e clique em **Analisar**. A página mostra a
+tabela de tokens (tipo, lexema, linha e coluna) e a quantidade de erros
+léxicos; clicar num token o seleciona no texto. Encerre o servidor com
+`Ctrl+C`.
+
+O servidor atende só no endereço local (`localhost`), relê `web/index.html` a
+cada acesso e limita a entrada a 1 MiB. A página usa `POST /analisar`, que
+recebe o texto puro (UTF-8) e devolve os tokens em JSON:
+
+```sh
+curl -X POST --data-binary 'if tmp 10' http://localhost:8080/analisar
+```
 
 ### Testes
 
-Os testes ficam em `test/TesteAnalisadorLexico.java`. Usam só o JDK, sem
-bibliotecas externas, e devem ser rodados a partir da raiz (leem
-`test/AFD.XML`):
+Os testes ficam em `test/TesteAnalisadorLexico.java` e usam só o JDK:
 
 ```sh
 mkdir -p out
@@ -84,6 +109,8 @@ Cobrem os exemplos do PDF (`tmp`, `a1`, `x0`, `10`, `00001`, `513`), vários
 delimitadores seguidos, token no fim sem delimitador, símbolos inválidos,
 retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas, linha e coluna,
 comentários e a simulação `-s`.
+
+## Funcionamento
 
 Atualmente, o AFD de exemplo reconhece números inteiros e decimais,
 identificadores em letras minúsculas e delimitadores (branco, tab e quebra de
