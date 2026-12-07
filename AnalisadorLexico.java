@@ -1,6 +1,9 @@
 import afds.*;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -14,10 +17,10 @@ import java.util.Set;
 // pode atender várias análises, inclusive em paralelo.
 public final class AnalisadorLexico {
 
-    public static final Set<String> PALAVRAS_RESERVADAS_PADRAO = Set.of(
+    public static final Set<String> PALAVRAS_RESERVADAS_PADRAO = copiaImutavel(Arrays.asList(
             "if", "else", "while", "for", "do", "int", "float", "double",
             "char", "boolean", "void", "return", "break", "continue",
-            "switch", "case", "true", "false", "null");
+            "switch", "case", "true", "false", "null"));
 
     private final AFD afd;
     private final ConjuntoEstados estadosFinais;
@@ -33,7 +36,16 @@ public final class AnalisadorLexico {
             throw new IllegalArgumentException("AFD sem estado inicial: carregue-o com AFD.ler antes");
         }
         this.estadosFinais = afd.getEstadosFinais();
-        this.palavrasReservadas = Set.copyOf(palavrasReservadas);
+        this.palavrasReservadas = copiaImutavel(palavrasReservadas);
+    }
+
+    // Equivalente a Set.copyOf (Java 10), mantido aqui para compilar em Java 8.
+    private static Set<String> copiaImutavel(Collection<String> palavras) {
+        Set<String> copia = new HashSet<>(palavras);
+        if (copia.contains(null)) {
+            throw new NullPointerException("palavra reservada nula");
+        }
+        return Collections.unmodifiableSet(copia);
     }
 
     // Devolve os tokens da entrada na ordem em que aparecem, cada um com a

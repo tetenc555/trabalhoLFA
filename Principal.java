@@ -2,6 +2,7 @@
 import afds.*;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -41,7 +42,8 @@ public class Principal {
                     : ARQUIVO_AFD_PADRAO;
             AFD afd = lerAfd(arquivoAfd);
             System.out.println("AFD M' = " + afd);
-            imprimir(new AnalisadorLexico(afd).analisar(Files.readString(arquivoEntrada)));
+            imprimir(new AnalisadorLexico(afd).analisar(
+                    new String(Files.readAllBytes(arquivoEntrada), StandardCharsets.UTF_8)));
         } catch (Exception ex) {
             Logger.getLogger(Principal.class.getName()).log(Level.SEVERE, null, ex);
         }

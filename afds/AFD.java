@@ -1,7 +1,7 @@
 package afds;
 
+import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import javax.xml.XMLConstants;
@@ -32,7 +32,7 @@ public final class AFD {
         fabrica.setXIncludeAware(false);
         fabrica.setExpandEntityReferences(false);
 
-        Element raiz = fabrica.newDocumentBuilder().parse(Path.of(arquivo).toFile())
+        Element raiz = fabrica.newDocumentBuilder().parse(new File(arquivo))
                 .getDocumentElement();
         carregarEstados(raiz);
         carregarEstadoInicial(raiz);

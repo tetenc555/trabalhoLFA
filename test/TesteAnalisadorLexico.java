@@ -1,7 +1,8 @@
 import afds.AFD;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 // Testes do analisador léxico com o AFD de test/AFD.XML, sem bibliotecas
 // externas. Rodar a partir da raiz do repositório:
@@ -91,7 +92,7 @@ public final class TesteAnalisadorLexico {
                 "PALAVRA_RESERVADA:int@1:8", "IDENTIFICADOR:x_if@1:12",
                 "PALAVRA_RESERVADA:while@1:17");
         // A tabela pertence à instância.
-        analisa(new AnalisadorLexico(afd, Set.of("tmp")), "tmp if",
+        analisa(new AnalisadorLexico(afd, Collections.singleton("tmp")), "tmp if",
                 "PALAVRA_RESERVADA:tmp@1:1", "IDENTIFICADOR:if@1:5");
     }
 
@@ -161,7 +162,7 @@ public final class TesteAnalisadorLexico {
             falhas.add(visivel(entrada) + "\n    exceção: " + ex);
             return;
         }
-        verifica(visivel(entrada), List.of(esperado), obtido);
+        verifica(visivel(entrada), Arrays.asList(esperado), obtido);
     }
 
     private void simula(String palavra, String esperado) {

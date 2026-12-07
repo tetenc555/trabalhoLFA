@@ -1,6 +1,7 @@
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -52,7 +53,8 @@ public final class ServidorWeb {
             return;
         }
         // Lida a cada requisição para que mudanças no HTML apareçam sem reiniciar.
-        responder(troca, 200, "text/html", Files.readString(pagina));
+        responder(troca, 200, "text/html",
+                new String(Files.readAllBytes(pagina), StandardCharsets.UTF_8));
     }
 
     private void analisar(HttpExchange troca) throws IOException {
@@ -61,7 +63,7 @@ public final class ServidorWeb {
         }
         byte[] corpo;
         try (InputStream entrada = troca.getRequestBody()) {
-            corpo = entrada.readNBytes(TAMANHO_MAXIMO_ENTRADA + 1);
+            corpo = lerAte(entrada, TAMANHO_MAXIMO_ENTRADA + 1);
         }
         if (corpo.length > TAMANHO_MAXIMO_ENTRADA) {
             responder(troca, 413, "text/plain", "Entrada maior que " + TAMANHO_MAXIMO_ENTRADA + " bytes");
@@ -69,6 +71,18 @@ public final class ServidorWeb {
         }
         List<Token> tokens = analisador.analisar(new String(corpo, StandardCharsets.UTF_8));
         responder(troca, 200, "application/json", paraJson(tokens));
+    }
+
+    // Lê no máximo `limite` bytes (InputStream.readNBytes(int) só existe a partir do Java 11).
+    private static byte[] lerAte(InputStream entrada, int limite) throws IOException {
+        ByteArrayOutputStream lidos = new ByteArrayOutputStream();
+        byte[] bloco = new byte[8192];
+        int n;
+        while (lidos.size() < limite
+                && (n = entrada.read(bloco, 0, Math.min(bloco.length, limite - lidos.size()))) != -1) {
+            lidos.write(bloco, 0, n);
+        }
+        return lidos.toByteArray();
     }
 
     private static boolean exigirMetodo(HttpExchange troca, String metodo) throws IOException {
