@@ -27,6 +27,7 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | `test/TesteAnalisadorLexico.java` | Testes automatizados do analisador e da simulação (sem bibliotecas externas). |
 | `Token.java` | Representa um token como o par `<tipo, lexema>`. |
 | `TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
+| `Utf8.java` | Decodificação UTF-8 estrita, usada pelo terminal e pela parte Web: bytes inválidos são erro. |
 | `afds/` | Implementa a leitura do AFD em XML, estados, símbolos e transições. |
 
 ## Execução
@@ -97,7 +98,7 @@ léxicos; clicar num token o seleciona no texto. Encerre o servidor com
 
 O servidor atende só no endereço local (`localhost`), relê `web/index.html` a
 cada acesso e limita a entrada a 1 MiB. A página usa `POST /analisar`, que
-recebe o texto puro (UTF-8) e devolve os tokens em JSON:
+recebe o texto puro (UTF-8; bytes inválidos dão erro 400) e devolve os tokens em JSON:
 
 ```sh
 curl -X POST --data-binary 'if tmp 10' http://localhost:8080/analisar

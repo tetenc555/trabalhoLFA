@@ -5,9 +5,7 @@ import java.io.PrintStream;
 import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -128,13 +126,10 @@ public class Principal {
         return afd;
     }
 
-    // Lê o arquivo como UTF-8 estrito: bytes inválidos são erro, e não viram
-    // U+FFFD em silêncio (o decodificador padrão do newDecoder() já reporta).
     private static String lerTexto(Path arquivo) throws Falha {
         exigirArquivo(arquivo);
         try {
-            byte[] bytes = Files.readAllBytes(arquivo);
-            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            return Utf8.decodificar(Files.readAllBytes(arquivo));
         } catch (CharacterCodingException ex) {
             throw new Falha("Arquivo não está em UTF-8: " + arquivo);
         } catch (IOException ex) {

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,7 +70,14 @@ public final class ServidorWeb {
             responder(troca, 413, "text/plain", "Entrada maior que " + TAMANHO_MAXIMO_ENTRADA + " bytes");
             return;
         }
-        List<Token> tokens = analisador.analisar(new String(corpo, StandardCharsets.UTF_8));
+        String texto;
+        try {
+            texto = Utf8.decodificar(corpo);
+        } catch (CharacterCodingException ex) {
+            responder(troca, 400, "text/plain", "A entrada não está em UTF-8");
+            return;
+        }
+        List<Token> tokens = analisador.analisar(texto);
         responder(troca, 200, "application/json", paraJson(tokens));
     }
 
