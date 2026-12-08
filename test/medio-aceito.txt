@@ -1,0 +1,11 @@
+int contador 0
+float media 0.0
+while contador 10
+	media 3.75 contador
+	if media 100 break
+	else continue
+return media
+
+do soma_total 00001 x0 a1 tmp
+for i 0 i 255 i
+	valor_maximo 65535 0.5 12.125
