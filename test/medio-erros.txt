@@ -1,0 +1,11 @@
+int contador = 0;
+float Media = 0.0;
+while (contador < 10) {
+	media = 3. + contador;
+	if media > 100 break
+}
+return média; // comentário fechado não é erro
+x @ y # z
+1.2.3 ..5 _ok
+/* comentário sem fechamento
+int perdido
