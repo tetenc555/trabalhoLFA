@@ -130,6 +130,10 @@ inválidos, retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas,
 linha e coluna, comentários, a simulação `-s` e as mensagens e códigos de
 saída da linha de comando.
 
+## Repositório
+
+<https://github.com/tetenc555/trabalhoLFA>
+
 ## Apresentação
 
 Slides do trabalho: <https://canva.link/9u05mgxmjsbcur3>
