@@ -1,2 +1,6 @@
 # Saída da compilação (javac -d out)
 out/
+
+# Configuração do IntelliJ IDEA
+.idea/
+*.iml
