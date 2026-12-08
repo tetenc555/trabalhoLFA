@@ -14,6 +14,8 @@ Este projeto é um protótipo inicial de um framework para análise léxica, des
 | `web/index.html` | Página com caixa de texto e tabela de tokens e erros (linha e coluna); clicar num token o seleciona no texto. |
 | `test/AFD.XML` | Define o alfabeto, os estados, o estado inicial, os estados finais e as transições do AFD de exemplo. |
 | `test/arquivo.txt` | Texto de exemplo usado como entrada padrão do analisador. |
+| `test/*-aceito.txt`, `test/*-erros.txt` | Pares de exemplos (pequeno, médio e grande): um aceito sem erros léxicos e outro com erros. |
+| `test/TesteAnalisadorLexico.java` | Testes automatizados do analisador e da simulação (sem bibliotecas externas). |
 | `Token.java` | Representa um token como o par `<tipo, lexema>`. |
 | `TipoToken.java` | Define os tipos reconhecidos pelo analisador. |
 | `Utf8.java` | Decodificação UTF-8 estrita, usada pelo terminal e pela parte Web: bytes inválidos são erro. |
@@ -91,6 +93,42 @@ recebe o texto puro (UTF-8; bytes inválidos dão erro 400) e devolve os tokens 
 ```sh
 curl -X POST --data-binary 'if tmp 10' http://localhost:8080/analisar
 ```
+
+### Exemplos
+
+A pasta `test/` tem três pares de arquivos de tamanhos diferentes. Em cada par,
+o arquivo `-aceito` só tem tokens reconhecidos pelo AFD, e o arquivo `-erros`
+tem erros léxicos:
+
+| Arquivo | Linhas | Erros léxicos |
+| --- | --- | --- |
+| `test/pequeno-aceito.txt` | 1 | 0 |
+| `test/pequeno-erros.txt` | 1 | 3 |
+| `test/medio-aceito.txt` | 11 | 0 |
+| `test/medio-erros.txt` | 11 | 23 |
+| `test/grande-aceito.txt` | 300 | 0 |
+| `test/grande-erros.txt` | 300 | 60 |
+
+```sh
+java -cp out Principal test/medio-erros.txt
+```
+
+### Testes
+
+Os testes ficam em `test/TesteAnalisadorLexico.java` e usam só o JDK:
+
+```sh
+mkdir -p out
+javac -sourcepath . -d out test/TesteAnalisadorLexico.java
+java -cp out TesteAnalisadorLexico
+```
+
+O programa mostra as falhas, se houver, e termina com código 1 quando algum
+caso falha. Os testes cobrem os exemplos do PDF (`tmp`, `a1`, `x0`, `10`, `00001`,
+`513`), vários delimitadores seguidos, token no fim sem delimitador, símbolos
+inválidos, retrocesso (`3.` vira `3` e erro em `.`), palavras reservadas,
+linha e coluna, comentários, a simulação `-s` e as mensagens e códigos de
+saída da linha de comando.
 
 ## Apresentação
 
